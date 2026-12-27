@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#182725">
+<title>오목천동 산책  ·  수원 오목천교회</title>
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<main id="world" aria-label="오목천동 3D 탐험"></main>
+<div class="veil"></div>
+<header>
+  <div class="identity"><span class="symbol"></span><b>오목천동</b><i></i><span>수원시 권선구</span></div>
+  <canvas id="heading" width="580" height="100" aria-label="나침반"></canvas>
+  <div id="tools" class="glass">
+    <button id="time" title="시간 전환 (T)" aria-label="시간 전환"><span data-icon="sun"></span><span id="period">낮</span></button>
+    <i></i><button id="help" title="조작법 (?)" aria-label="조작법"><span data-icon="help"></span></button>
+    <button id="expand" title="전체 화면 (F)" aria-label="전체 화면"><span data-icon="expand"></span></button>
+  </div>
+</header>
+<section id="caption">
+  <div class="sequence"><button id="prev" aria-label="이전 장소"><span data-icon="left"></span></button><span id="index">01</span><b></b><span id="count">07</span><button id="next" aria-label="다음 장소"><span data-icon="right"></span></button></div>
+  <h1>오목천교회</h1><p><span data-icon="pin"></span><span id="place"></span></p>
+</section>
+<section id="bar">
+  <nav class="glass">
+    <button id="fly"><span data-icon="fly"></span>조망</button>
+    <button id="walk"><span data-icon="walk"></span>걷기</button>
+    <button id="map"><span data-icon="map"></span>지도</button>
+  </nav>
+  <div id="tip"></div>
+</section>
+<button id="mini" aria-label="전체 지도 열기"><canvas id="radar" width="360" height="360"></canvas><span>N</span></button>
+<div id="stick"><span></span></div>
+<button id="go"></button>
+<a id="credit" target="_blank" rel="noopener" href="https://github.com/hslcrb/omockcheon-church-historicaltwins/blob/main/docs/map.md">© OpenStreetMap contributors · Overture Maps · East Asian Buildings · ESA WorldCover (2021)</a>
+<dialog id="atlas">
+  <div class="panel">
+    <aside><h2>장소 이동</h2><div id="places"></div></aside>
+    <div id="sheet"><canvas id="plan" width="1100" height="1100"></canvas><span>지도를 누르면 그 위치로 이동합니다</span></div>
+  </div>
+  <button class="close" aria-label="닫기"><span data-icon="close"></span></button>
+</dialog>
+<dialog id="info">
+  <button class="close" aria-label="닫기"><span data-icon="close"></span></button>
+  <h2>오목천동 산책</h2>
+  <p>화면을 드래그해 둘러보세요. 지도에서 원하는 장소를 고르거나 좌우 화살표로 다음 장소에 가세요.</p>
+  <dl>
+    <dt>W A S D</dt><dd>이동 · Shift로 빠르게</dd>
+    <dt>휠 / Q E</dt><dd>조망 거리 / 고도 조절</dd>
+    <dt>1 – 7</dt><dd>장소 바로 가기</dd>
+    <dt>V / M</dt><dd>조망과 걷기 전환 / 지도</dd>
+    <dt>T / F / H</dt><dd>시간 / 전체 화면 / 화면 숨김</dd>
+  </dl>
+  <p>터치 화면에서는 왼쪽 스틱으로 걷고 두 손가락으로 조망 거리를 조절하세요. 본당은 지도에서 3층을 선택하세요.</p>
+  <small>공개 자료를 바탕으로 제작한 비공식 3D 재현입니다. 실제 동선과 건물 형태, 높이가 다를 수 있습니다. <a href="https://github.com/hslcrb/omockcheon-church-historicaltwins" target="_blank" rel="noopener">제작 기록 ↗</a></small>
+</dialog>
+<div id="loading"><span class="symbol"></span><b>오목천동 산책</b><progress></progress><span id="message">수원시 권선구</span></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
