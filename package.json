@@ -1,0 +1,19 @@
+{
+  "name": "omockcheon-twin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "7.3.6",
+    "wrangler": "4.96.0",
+    "playwright-core": "1.58.2"
+  }
+}
