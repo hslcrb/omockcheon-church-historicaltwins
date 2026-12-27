@@ -8,7 +8,7 @@ import { collisions } from './collision.js'
 const pi=Math.PI, clamp=T.MathUtils.clamp, V=(...p)=>new T.Vector3(...p)
 const turn=.535, up=V(0,1,0), local=(...p)=>V(...p).applyAxisAngle(up,turn)
 const places=[
- {name:'오목천교회',hint:'수원시 권선구 매송고색로 501',at:local(46,12,74),look:local(2,16,3),walk:local(14,1.65,21)},
+ {name:'오목천교회',hint:'수원시 권선구 매송고색로 501',at:local(43,12,72),look:local(2,17.4,3),walk:local(16,1.65,21)},
  {name:'교회 로비',hint:'오목천교회 · 1층',at:local(16,1.65,5.32),look:local(16,1.63,-1)},
  {name:'대예배실',hint:'오목천교회 · 3층',at:local(6.45,10.5,-6.45),look:local(-7,13.52,7)},
  {name:'카페',hint:'오목천교회 · 1층',at:local(3.51,1.64,13.91),look:local(3.93,1.61,6.22)},
@@ -23,7 +23,12 @@ const json=async url=>{
  return r.json()
 }
 async function start(){
- const renderer=new T.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true,powerPreference:'high-performance'})
+ const probe=document.createElement('canvas').getContext('webgl2')
+ if(!probe)throw new Error('WebGL2 unavailable')
+ const ext=probe.getExtension('WEBGL_debug_renderer_info')
+ const software=ext&&/swiftshader|llvmpipe|software/i.test(probe.getParameter(ext.UNMASKED_RENDERER_WEBGL))
+ probe.getExtension('WEBGL_lose_context')?.loseContext()
+ const renderer=new T.WebGLRenderer({antialias:!software,powerPreference:'high-performance'})
  const canvas=renderer.domElement
  $('world').append(canvas)
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -42,10 +47,13 @@ async function start(){
  ])
  const root=church.scene
  root.rotation.y=turn;scene.add(root)
+ const district=new T.Group();scene.add(district)
  root.traverse(o=>{
    if(!o.isMesh)return
    o.castShadow=!o.material.transparent;o.receiveShadow=true
    o.material.side=T.DoubleSide
+   if(o.material.name==='LED screen')o.material.roughness=.88
+   if(o.material.name==='Cross light')o.material.emissive.set(0xff422a)
    if(o.material.map)o.material.map.anisotropy=4
  })
  const lamp=(x,y,z,intensity,range)=>{
@@ -56,12 +64,17 @@ async function start(){
  const sun=new T.DirectionalLight(),hemi=new T.HemisphereLight()
  scene.add(sun,hemi,sun.target);sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:3,far:300})
- sun.shadow.mapSize.setScalar(innerWidth>800?2048:1024)
+ sun.shadow.mapSize.setScalar(software?768:innerWidth>800?2048:1024)
  sun.shadow.normalBias=.04;sun.shadow.bias=-.00016
- const setCity=city(scene,geo,terrain)
- const cars=street(T,scene,geo,camera)
+ const setCity=city(district,geo,terrain)
+ const cars=street(T,district,geo,camera)
  const transform=p=>p.map(([x,z])=>{const a=local(x,0,z);return [a.x,a.z]})
- const streetHit=collisions([...polys.ground.map(transform),...geo.buildings.map(b=>b[2]),...geo.water])
+ const canopies=[[390.5,141.5,-.91],[320.4,196.8,-.91],[275.7,188.9,2.25]].map(([x,z,angle])=>
+   [[-2.9,-4.5],[2.9,-4.5],[2.9,4.5],[-2.9,4.5]].map(([a,b])=>{
+     const point=V(a,0,b).applyAxisAngle(up,angle)
+     return [x+point.x,z+point.z]
+   }))
+ const streetHit=collisions([...canopies,...polys.ground.map(transform),...geo.buildings.map(b=>b[2]),...geo.water])
  const hallHit=collisions(polys.hall.map(transform))
  const envMaps=[day,evening].map(t=>{
    const small=document.createElement('canvas')
@@ -82,6 +95,13 @@ async function start(){
    hemi.color.set(dusk?0x8e9fea:0xcde2ff);hemi.groundColor.set(dusk?0x9e7865:0xe4d0b8)
    hemi.intensity=dusk?.64:1.4
    renderer.toneMappingExposure=1.04
+   root.traverse(o=>{
+     if(!o.isMesh)return
+     const mat=o.material
+     if(mat.name==='Cross light')mat.emissiveIntensity=dusk?3:0
+     if(mat.name==='Tower lettering')mat.emissiveIntensity=dusk?2.1:.45
+     if(mat.name==='Turquoise glass')mat.emissiveIntensity=dusk?.85:.08
+   })
    renderer.shadowMap.needsUpdate=true;setCity(dusk)
    $('period').textContent=dusk?'저녁':'낮'
    $('time').firstElementChild.innerHTML=icon(dusk?'moon':'sun')
@@ -93,7 +113,7 @@ async function start(){
  const interior=()=>walk&&index>=1&&index<=3
  function resize(){
    const aspect=innerWidth/innerHeight
-   renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(3000000/(innerWidth*innerHeight))))
+   renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt((software?575000:2900000)/(innerWidth*innerHeight))))
    renderer.setSize(innerWidth,innerHeight)
    camera.aspect=aspect
    camera.fov=walk?(aspect<.82?82:64):clamp(40/Math.min(1,aspect*.88),40,84)
@@ -130,7 +150,7 @@ async function start(){
      for(let i=0;i<400&&streetHit(eye.x,eye.z);i++){
        eye.x=pivot.x+Math.cos(i*2.4)*Math.sqrt(i)*2;eye.z=pivot.z+Math.sin(i*2.4)*Math.sqrt(i)*2
      }
-     aim(eye,free?eye.clone().add(V(0,0,-8)):index===0?local(15,2.6,4):places[index].look.clone().setY(2))
+     aim(eye,free?eye.clone().add(V(0,0,-8)):index===0?local(16,1.9,4):places[index].look.clone().setY(2))
    }else{
      const focus=camera.position.clone().setY(0)
      aim(focus.clone().add(V(-Math.sin(yaw)*55,36,Math.cos(yaw)*55)),focus)
@@ -215,6 +235,10 @@ async function start(){
      camera.position.copy(pivot).addScaledVector(facing(),-radius)
    }
    camera.rotation.set(pitch,-yaw,0)
+   // Keep depth precision on markings without a fragment-depth write on every pixel.
+   camera.near=walk?.105:Math.max(.25,camera.position.y*.022)
+   camera.updateProjectionMatrix()
+   district.visible=index!==2
    const close=walk&&pos.length()<28
    const go=$('go')
    go.style.display=close?'flex':'none'
@@ -226,7 +250,7 @@ async function start(){
  function frame(ms){
    const dt=Math.min(.05,(ms-last)*.001);last=ms
    update(dt);cars(ms*.001,dusk)
-   if(ms-mapTime>68){updateMap(camera.position.x,camera.position.z,yaw,index);mapTime=ms}
+   if(ms-mapTime>68 || modal()){updateMap(camera.position.x,camera.position.z,yaw,index);mapTime=ms}
    renderer.render(scene,camera)
    if(!$('loading').classList.contains('hidden'))$('loading').classList.add('hidden')
    requestAnimationFrame(frame)

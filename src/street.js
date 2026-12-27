@@ -66,7 +66,7 @@ export function street(T,scene,geo,camera) {
         let last=null
         for(let j=0;j<=n;j++){
           const t=4+j*(l-8)/n, [px,pz]=pos(t,-side-.56)
-          if(Math.hypot(px,pz)<25) {last=null;continue}
+          if(Math.hypot(px,pz)<25 || Math.hypot(px-74,pz-40)<22) {last=null;continue}
           const key=Math.round(px/3)+','+Math.round(pz/3)
           if(mastKeys.has(key)) {last=null;continue}
           mastKeys.add(key)
