@@ -8,6 +8,6 @@
 - [brick_pavement_02](https://polyhaven.com/a/brick_pavement_02)
 - [grass_ground](https://polyhaven.com/a/grass_ground)
 - [kloofendal_48d_partly_cloudy_puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)
-- [qwantani_dusk_1_puresky](https://polyhaven.com/a/qwantani_dusk_1_puresky)
+- [belfast_sunset_puresky](https://polyhaven.com/a/belfast_sunset_puresky)
 
 나무는 scripts/trees.py로 분기와 잎을 생성해 렌더링했다. Python 3 + Pillow가 필요하다.

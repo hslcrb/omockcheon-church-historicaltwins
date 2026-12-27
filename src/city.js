@@ -129,6 +129,35 @@ function hills(scene,terrain) {
   g.computeVertexNormals()
   scene.add(new T.Mesh(g,new T.MeshLambertMaterial({color:0x395646})))
 }
+// Bake the projected silhouettes of distant blocks into one alpha mask. The
+// detailed near-field shadows still come from the directional light.
+function skylineShadows(scene,buildings){
+  const surface=document.createElement('canvas')
+  surface.width=surface.height=3072
+  const c=surface.getContext('2d')
+  c.scale(3072/4600,3072/4600);c.translate(1900,2100)
+  c.fillStyle='#091829'
+  function shape(poly){
+    c.beginPath()
+    for(const p of poly)c.lineTo(...p)
+    c.fill()
+  }
+  for(const [h,,poly] of buildings){
+    if(Math.hypot(...poly[0])<74)continue
+    const projected=poly.map(([x,z])=>[x-h*1.29,z+h*.04])
+    shape(projected)
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+      shape([poly[i],poly[j],projected[j],projected[i]])
+    }
+  }
+  const map=new T.CanvasTexture(surface)
+  const material=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,opacity:.37})
+  const shadow=new T.Mesh(new T.PlaneGeometry(4600,4600),material)
+  shadow.rotation.x=-Math.PI/2;shadow.position.set(400,.026,200)
+  scene.add(shadow)
+  return material
+}
+
 export function city(scene,geo,terrain){
   const b=Object.fromEntries('grass lawn field soil water pave road line dash roof metal brick tower wall parking tree0 tree1 tree2 shade'.split(' ').map(k=>[k,new Batch()]))
   const size=4700,mask=document.createElement('canvas')
@@ -142,13 +171,16 @@ export function city(scene,geo,terrain){
     else{ctx.fillStyle=color;ctx.fill()}
   }
   hills(scene,terrain)
-  b.grass.patch([[-3800,-3800],[3800,-3800],[3800,3800],[-3800,3800]],-.16,0xbfcd9d)
+  b.grass.patch([[-3800,-3800],[3800,-3800],[3800,3800],[-3800,3800]],-.16,0xa4edb9)
   for(const [type,poly] of geo.areas){
     if(['park','forest','grass','cemetery'].includes(type)){
-      b.lawn.patch(poly,-.085,type==='forest'?0x82975b:0xb5c884)
+      b.lawn.patch(poly,-.085,type==='forest'?0x7fc688:0xaff392)
       mark(poly,type==='forest'?'#f00':'#0f0')
-    }else if(type==='field')b.field.patch(poly,-.12,pick([0xcdb880,0xb9bd76,0x94984e]))
-    else b.soil.patch(poly,-.13,type==='industrial'?0x968f88:0xc6bdb2)
+    }else if(type==='field')b.field.patch(poly,-.12,pick([0xf4ce95,0xc8ea76,0xa3d252]))
+    else {
+      b.soil.patch(poly,-.13,type==='industrial'?0xe4e3ea:0xe2e2df)
+      if(type==='residential'||type==='school')mark(poly,'#0f0')
+    }
   }
   for(const line of geo.rail){
     ribbon(b.road,line,3.2,-.03,0x8a817c)
@@ -239,12 +271,19 @@ export function city(scene,geo,terrain){
   const facades=['tower','brick','metal'].map(k=>{
     const mat=facade(k);b[k].add(scene,mat,true);return mat
   })
-  for(const key of ['tree0','tree1','tree2']){
-    b[key].add(scene,new T.MeshBasicMaterial({map:texture(key),alphaTest:.48}),true)
-  }
+  const foliage=['tree0','tree1','tree2'].map(key=>{
+    const mat=new T.MeshBasicMaterial({map:texture(key),alphaTest:.48})
+    b[key].add(scene,mat,true)
+    return mat
+  })
   const canvas=document.createElement('canvas');canvas.width=canvas.height=64
   const c=canvas.getContext('2d'),g=c.createRadialGradient(32,32,0,32,32,32)
   g.addColorStop(0,'#14200ed0');g.addColorStop(1,'#14200e00');c.fillStyle=g;c.fillRect(0,0,64,64)
   b.shade.add(scene,new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true,depthWrite:false}))
-  return dusk=>{for(const mat of facades)mat.emissiveIntensity=dusk?.9:0}
+  const shadows=skylineShadows(scene,geo.buildings)
+  return dusk=>{
+    shadows.opacity=dusk?.14:.37
+    for(const mat of foliage)mat.color.set(dusk?0x807c82:0xffffff)
+    for(const mat of facades)mat.emissiveIntensity=dusk?.9:0
+  }
 }

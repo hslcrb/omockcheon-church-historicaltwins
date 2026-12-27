@@ -43,7 +43,7 @@ async function start(){
    t.mapping=T.EquirectangularReflectionMapping;t.colorSpace=T.SRGBColorSpace;return t
  }
  const [geo,polys,church,day,evening,terrain]=await Promise.all([
-  json('geo'),json('collision'),new GLTFLoader().loadAsync('/church.glb'),sky('kloofendal_48d_partly_cloudy'),sky('qwantani_dusk_1'),json('terrain')
+  json('geo'),json('collision'),new GLTFLoader().loadAsync('/church.glb'),sky('kloofendal_48d_partly_cloudy'),sky('belfast_sunset'),json('terrain')
  ])
  const root=church.scene
  root.rotation.y=turn;scene.add(root)
@@ -56,9 +56,10 @@ async function start(){
    if(o.material.name==='Cross light')o.material.emissive.set(0xff422a)
    if(o.material.map)o.material.map.anisotropy=4
  })
+ const lamps=[]
  const lamp=(x,y,z,intensity,range)=>{
    const light=new T.PointLight(0xffe3bb,intensity,range,2)
-   light.position.copy(local(x,y,z));scene.add(light)
+   light.position.copy(local(x,y,z));scene.add(light);lamps.push(light)
  }
  lamp(0,16,0,160,27);lamp(-6,15,6,100,22);lamp(16,3,4,16,7);lamp(3,3,9,22,9)
  const sun=new T.DirectionalLight(),hemi=new T.HemisphereLight()
@@ -87,8 +88,8 @@ async function start(){
  let dusk=false
  function lighting(){
    scene.background=dusk?evening:day;scene.environment=envMaps[+dusk]
-   scene.backgroundIntensity=dusk?.44:1.15;scene.environmentIntensity=dusk?.32:.65
-   scene.backgroundRotation.y=scene.environmentRotation.y=1.3
+   scene.backgroundIntensity=dusk?.82:1.15;scene.environmentIntensity=dusk?.32:.65
+   scene.backgroundRotation.y=scene.environmentRotation.y=dusk?3.26:1.3
    scene.fog=new T.FogExp2(dusk?0x625f78:0xc4d5e3,dusk?.00088:.00059)
    sun.position.copy(dusk?local(-115,36,30):local(87,77,48))
    sun.color.set(dusk?0xffab65:0xffe8c7);sun.intensity=dusk?.74:2.25
@@ -100,7 +101,14 @@ async function start(){
      const mat=o.material
      if(mat.name==='Cross light')mat.emissiveIntensity=dusk?3:0
      if(mat.name==='Tower lettering')mat.emissiveIntensity=dusk?2.1:.45
-     if(mat.name==='Turquoise glass')mat.emissiveIntensity=dusk?.85:.08
+     if(mat.name==='Turquoise glass'){
+       mat.emissive.set(dusk?0x147495:0x2f6979)
+       mat.emissiveIntensity=dusk?1.1:.08
+     }
+     if(mat.name==='Sky glass'||mat.name==='Shadow glass'){
+       mat.emissive.set(dusk?0xffbb65:0x18354a)
+       mat.emissiveIntensity=dusk?.44:.065
+     }
    })
    renderer.shadowMap.needsUpdate=true;setCity(dusk)
    $('period').textContent=dusk?'저녁':'낮'
@@ -239,6 +247,11 @@ async function start(){
    camera.near=walk?.105:Math.max(.25,camera.position.y*.022)
    camera.updateProjectionMatrix()
    district.visible=index!==2
+   const exterior=dusk&&index!==2
+   lamps[0].position.copy(exterior?local(5,5,17):local(0,16,0))
+   lamps[1].position.copy(exterior?local(24,4,10):local(-6,15,6))
+   lamps[0].intensity=exterior?84:160
+   lamps[1].intensity=exterior?68:100
    const close=walk&&pos.length()<28
    const go=$('go')
    go.style.display=close?'flex':'none'
