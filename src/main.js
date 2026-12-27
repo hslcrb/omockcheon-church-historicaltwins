@@ -8,7 +8,7 @@ import { collisions } from './collision.js'
 const pi=Math.PI, clamp=T.MathUtils.clamp, V=(...p)=>new T.Vector3(...p)
 const turn=.535, up=V(0,1,0), local=(...p)=>V(...p).applyAxisAngle(up,turn)
 const places=[
- {name:'오목천교회',hint:'수원시 권선구 매송고색로 501',at:local(38,9,61),look:local(1,13,3),walk:local(14,1.65,21)},
+ {name:'오목천교회',hint:'수원시 권선구 매송고색로 501',at:local(46,12,74),look:local(2,16,3),walk:local(14,1.65,21)},
  {name:'교회 로비',hint:'오목천교회 · 1층',at:local(16,1.65,5.32),look:local(16,1.63,-1)},
  {name:'대예배실',hint:'오목천교회 · 3층',at:local(6.45,10.5,-6.45),look:local(-7,13.52,7)},
  {name:'카페',hint:'오목천교회 · 1층',at:local(3.51,1.64,13.91),look:local(3.93,1.61,6.22)},
@@ -37,8 +37,8 @@ async function start(){
    const t=await new T.TextureLoader().loadAsync('/art/'+name+'_puresky.webp')
    t.mapping=T.EquirectangularReflectionMapping;t.colorSpace=T.SRGBColorSpace;return t
  }
- const [geo,polys,church,day,evening]=await Promise.all([
-  json('geo'),json('collision'),new GLTFLoader().loadAsync('/church.glb'),sky('kloofendal_48d_partly_cloudy'),sky('qwantani_dusk_1')
+ const [geo,polys,church,day,evening,terrain]=await Promise.all([
+  json('geo'),json('collision'),new GLTFLoader().loadAsync('/church.glb'),sky('kloofendal_48d_partly_cloudy'),sky('qwantani_dusk_1'),json('terrain')
  ])
  const root=church.scene
  root.rotation.y=turn;scene.add(root)
@@ -58,14 +58,22 @@ async function start(){
  Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:3,far:300})
  sun.shadow.mapSize.setScalar(innerWidth>800?2048:1024)
  sun.shadow.normalBias=.04;sun.shadow.bias=-.00016
- const setCity=city(scene,geo)
+ const setCity=city(scene,geo,terrain)
  const cars=street(T,scene,geo,camera)
  const transform=p=>p.map(([x,z])=>{const a=local(x,0,z);return [a.x,a.z]})
  const streetHit=collisions([...polys.ground.map(transform),...geo.buildings.map(b=>b[2]),...geo.water])
  const hallHit=collisions(polys.hall.map(transform))
+ const envMaps=[day,evening].map(t=>{
+   const small=document.createElement('canvas')
+   small.width=512;small.height=256
+   small.getContext('2d').drawImage(t.image,0,0,512,256)
+   const env=new T.CanvasTexture(small);env.mapping=T.EquirectangularReflectionMapping
+   env.colorSpace=T.SRGBColorSpace
+   return env
+ })
  let dusk=false
  function lighting(){
-   scene.background=scene.environment=dusk?evening:day
+   scene.background=dusk?evening:day;scene.environment=envMaps[+dusk]
    scene.backgroundIntensity=dusk?.44:1.15;scene.environmentIntensity=dusk?.32:.65
    scene.backgroundRotation.y=scene.environmentRotation.y=1.3
    scene.fog=new T.FogExp2(dusk?0x625f78:0xc4d5e3,dusk?.00088:.00059)

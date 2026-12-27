@@ -117,19 +117,19 @@ function ribbon(batch,points,width,y,color,offset=0){
     prev=[l,r]
   }
 }
-function hills(scene) {
-  const g=new T.PlaneGeometry(12500,12500,160,160)
+function hills(scene,terrain) {
+  const g=new T.PlaneGeometry(12000,12000,200,200)
   g.rotateX(-Math.PI/2)
   const p=g.attributes.position
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),z=p.getZ(i),d=Math.max(Math.abs(x-350),Math.abs(z-150))
-    const h=210+110*Math.sin(x*.003+z*.002)+62*Math.cos(z*.006-x*.008)+rand()*28
-    p.setY(i,-5+T.MathUtils.smoothstep(d,2140,3200)*h)
+    const h=Math.max(0,terrain[Math.floor(i/201)][i%201]+12)
+    p.setY(i,-5+T.MathUtils.smoothstep(d,2080,2670)*h)
   }
   g.computeVertexNormals()
   scene.add(new T.Mesh(g,new T.MeshLambertMaterial({color:0x395646})))
 }
-export function city(scene,geo){
+export function city(scene,geo,terrain){
   const b=Object.fromEntries('grass lawn field soil water pave road line dash roof metal brick tower wall parking tree0 tree1 tree2 shade'.split(' ').map(k=>[k,new Batch()]))
   const size=4700,mask=document.createElement('canvas')
   mask.width=mask.height=size
@@ -141,7 +141,7 @@ export function city(scene,geo){
     if(width){ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()}
     else{ctx.fillStyle=color;ctx.fill()}
   }
-  hills(scene)
+  hills(scene,terrain)
   b.grass.patch([[-3800,-3800],[3800,-3800],[3800,3800],[-3800,3800]],-.16,0xbfcd9d)
   for(const [type,poly] of geo.areas){
     if(['park','forest','grass','cemetery'].includes(type)){
@@ -149,6 +149,10 @@ export function city(scene,geo){
       mark(poly,type==='forest'?'#f00':'#0f0')
     }else if(type==='field')b.field.patch(poly,-.12,pick([0xcdb880,0xb9bd76,0x94984e]))
     else b.soil.patch(poly,-.13,type==='industrial'?0x968f88:0xc6bdb2)
+  }
+  for(const line of geo.rail){
+    ribbon(b.road,line,3.2,-.03,0x8a817c)
+    for(const side of [-.718,.718])ribbon(b.line,line,.12,.014,0x828283,side)
   }
   for(const poly of geo.water){
     b.water.patch(poly,-.062);mark(poly,'black')
